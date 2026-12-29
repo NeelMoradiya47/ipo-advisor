@@ -1,0 +1,9 @@
+# Readable report and local history stay on the PC; only encrypted files are uploaded.
+report.html
+docs/
+data/history.json
+data/log.txt
+data/*.tmp
+__pycache__/
+*.pyc
+*.bat

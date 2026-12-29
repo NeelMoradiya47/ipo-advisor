@@ -1,0 +1,50 @@
+name: Refresh IPO report
+
+on:
+  schedule:
+    # About every 15 minutes, 9:37 AM to 5:22 PM India time, Monday to Friday (cron is in UTC).
+    - cron: "7,22,37,52 4-11 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Build the locked report
+        env:
+          REPORT_PASSWORD: ${{ secrets.REPORT_PASSWORD }}
+          IPO_SCHEDULE_NOTE: refreshes about every 15 minutes, 9:30 AM to 5:30 PM on weekdays
+        run: python ipo_advisor.py --publish
+      - name: Save the encrypted history
+        run: |
+          git config user.name "ipo-advisor"
+          git config user.email "ipo-advisor@users.noreply.github.com"
+          if [ -f data/history.enc ]; then
+            git add data/history.enc
+            git diff --cached --quiet || (git commit -m "Update history" && git push)
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v5
